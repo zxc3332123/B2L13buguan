@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>語法大挑戰：不管...都...</title>
+    <!-- 引入 Tailwind CSS 以保持清新風格 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* 自定義動畫 */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes popIn {
+            0% { transform: scale(0.9); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        
+        .animate-fade-in { animation: fadeIn 0.5s ease-out forwards; }
+        .animate-slide-up { animation: slideUp 0.4s ease-out forwards; }
+        .animate-pop-in { animation: popIn 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+
+        body {
+            font-family: 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+        }
+
+        /* 隱藏滾動條但保持功能 */
+        .scrollbar-hide::-webkit-scrollbar {
+            display: none;
+        }
+        .scrollbar-hide {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-teal-50 to-blue-50 min-h-screen flex items-center justify-center p-4">
+
+    <!-- 遊戲主容器 -->
+    <div class="bg-white w-full max-w-3xl min-h-[600px] rounded-3xl shadow-2xl overflow-hidden flex flex-col relative">
+        <!-- 頂部裝飾條 -->
+        <div class="h-2 bg-gradient-to-r from-teal-400 to-blue-400 w-full absolute top-0 left-0"></div>
+
+        <div id="app" class="flex-1 p-6 md:p-10 flex flex-col relative">
+            <!-- 內容將由 JavaScript 動態渲染 -->
+        </div>
+    </div>
+
+    <script>
+        // --- 遊戲資料 ---
+        const questions = [
+            // L13: 科技/購物
+            {
+                id: 1,
+                type: 'choice',
+                context: 'L13 購物',
+                question: '______ 價格多高，我 ______ 要買這台功能很好的筆電。',
+                options: ['雖然 ... 但是 ...', '不管 ... 都 ...', '因為 ... 所以 ...', '不但 ... 而且 ...'],
+                answer: 1,
+                explanation: '表示「條件改變，結果不變」的語氣，使用「不管...都...」。'
+            },
+            {
+                id: 2,
+                type: 'reorder',
+                context: 'L13 科技生活',
+                parts: ['不管', '去圖書館', '還是', '咖啡廳', '隨時', '都能', '做功課'],
+                correctOrder: ['不管', '去圖書館', '還是', '咖啡廳', '隨時', '都能', '做功課'], 
+                additionalCorrectOrders: [['不管', '去圖書館', '還是', '咖啡廳', '都能', '隨時', '做功課']],
+                explanation: '這是 L13 課文中提到使用筆電或平板的便利性。'
+            },
+            // L14: 過年
+            {
+                id: 3,
+                type: 'choice',
+                context: 'L14 過年習俗',
+                question: '除夕那天，不管工作多忙，大家 ______ 回家吃年夜飯。',
+                options: ['才', '就', '都', '卻'],
+                answer: 2,
+                explanation: '「不管」後面接「多忙」，後句副詞配合使用「都」，表示結果不變。'
+            },
+            {
+                id: 4,
+                type: 'reorder',
+                context: 'L14 年獸故事',
+                parts: ['不管', '鞭炮聲', '多大', '爺爺', '都', '睡得著'],
+                correctOrder: ['不管', '鞭炮聲', '多大', '爺爺', '都', '睡得著'],
+                explanation: '雖然過年放鞭炮很吵，但爺爺不受影響。'
+            },
+            // L15: 孔子/教育
+            {
+                id: 5,
+                type: 'choice',
+                context: 'L15 孔子教育',
+                question: '孔子認為，不管學生聰明 ______ 笨，老師都應該認真教育。',
+                options: ['還是', '或者', '和', '跟'],
+                answer: 0,
+                explanation: '「不管」後面常接正反疑問或選擇問句，這裡用「A 還是 B」。'
+            },
+            {
+                id: 6,
+                type: 'reorder',
+                context: 'L15 有教無類',
+                parts: ['不管', '是', '有錢人', '還是', '窮人', '都', '可以唸書'],
+                correctOrder: ['不管', '是', '有錢人', '還是', '窮人', '都', '可以唸書'],
+                additionalCorrectOrders: [['不管', '是', '窮人', '還是', '有錢人', '都', '可以唸書']],
+                explanation: '這是孔子「有教無類」的教育精神。'
+            },
+            // L16: 世界文化
+            {
+                id: 7,
+                type: 'choice',
+                context: 'L16 文化交流',
+                question: '______ 華語中心舉辦什麼活動，校長都會親自參加。',
+                options: ['不要', '不是', '不想', '不管'],
+                answer: 3,
+                explanation: '此句型為「不管...都...」，表示無論條件如何（舉辦什麼活動），結果都不變（校長都會參加）。'
+            },
+            {
+                id: 8,
+                type: 'reorder',
+                context: 'L16 國際交流',
+                parts: ['不管', '你是', '哪國人', '我們', '都', '歡迎'],
+                correctOrder: ['不管', '你是', '哪國人', '我們', '都', '歡迎'],
+                explanation: '世界文化日強調包容與交流。'
+            },
+            // 綜合練習
+            {
+                id: 9,
+                type: 'choice',
+                context: '生活應用',
+                question: '這家餐廳服務很好，不管客人有什麼問題，他們 ______ 能幫忙解決。',
+                options: ['會', '都', '可能', '應該'],
+                answer: 1,
+                explanation: '強調服務的全面性，「都」強調包含所有情況。'
+            },
+            {
+                id: 10,
+                type: 'reorder',
+                context: '生活應用',
+                parts: ['不管', '天氣', '好不好', '我', '都', '要去運動'],
+                correctOrder: ['不管', '天氣', '好不好', '我', '都', '要去運動'],
+                explanation: '使用「A不A」(好不好) 作為條件。'
+            }
+        ];
+
+        // --- 狀態變數 ---
+        let currentState = 'start'; // start, playing, result
+        let currentQIndex = 0;
+        let score = 0;
+        let feedback = null; // null or { isCorrect, message, correctAnswer }
+        
+        // 重組題專用狀態
+        let userOrder = [];
+        let shuffledOptions = [];
+
+        // --- DOM 元素 ---
+        const app = document.getElementById('app');
+
+        // --- 初始化 ---
+        function init() {
+            renderStartScreen();
+            lucide.createIcons();
+        }
+
+        // --- 渲染函數 ---
+
+        // 1. 開始畫面
+        function renderStartScreen() {
+            app.innerHTML = `
+                <div class="flex flex-col items-center justify-center h-full text-center p-8 animate-fade-in flex-1">
+                    <div class="bg-teal-100 p-6 rounded-full mb-6">
+                        <i data-lucide="book-open" class="w-16 h-16 text-teal-600"></i>
+                    </div>
+                    <h1 class="text-3xl font-bold text-slate-700 mb-4">語法大挑戰：不管...都...</h1>
+                    <p class="text-slate-500 mb-8 max-w-md">
+                        結合第13課到第16課的生詞，測試你對「不管...都...」語法的掌握程度！
+                        <br/><span class="text-sm mt-2 block">(包含選擇題與重組題，共10題)</span>
+                    </p>
+                    <button onclick="startGame()" class="flex items-center gap-2 bg-teal-500 hover:bg-teal-600 text-white text-xl font-bold py-4 px-12 rounded-full shadow-lg transition-transform transform hover:scale-105">
+                        <i data-lucide="play" class="w-6 h-6"></i> 開始挑戰
+                    </button>
+                </div>
+            `;
+            lucide.createIcons();
+        }
+
+        // 2. 遊戲主畫面 (包含進度條、題目卡、回饋區)
+        function renderGameScreen() {
+            const currentQ = questions[currentQIndex];
+            const progressPercent = ((currentQIndex) / questions.length) * 100;
+
+            let contentHTML = `
+                <!-- 進度條 -->
+                <div class="w-full bg-teal-100 h-3 rounded-full mt-4 mb-6 overflow-hidden">
+                    <div class="bg-teal-500 h-full transition-all duration-500 ease-out" style="width: ${progressPercent}%"></div>
+                </div>
+
+                <!-- 題目卡片 -->
+                <div class="w-full max-w-2xl mx-auto animate-fade-in">
+                    <div class="flex justify-between items-center mb-4">
+                        <span class="bg-teal-100 text-teal-700 px-3 py-1 rounded-full text-sm font-bold">
+                            Q${currentQIndex + 1} / ${questions.length}
+                        </span>
+                        <span class="text-slate-400 text-sm font-medium">${currentQ.context}</span>
+                    </div>
+
+                    <h3 class="text-xl md:text-2xl font-bold text-slate-700 mb-8 leading-relaxed text-center">
+                        ${currentQ.type === 'reorder' ? '請重組句子：' : currentQ.question}
+                    </h3>
+
+                    <!-- 題目內容區 -->
+                    <div id="question-content">
+                        ${getQuestionContentHTML(currentQ)}
+                    </div>
+
+                    <!-- 回饋區 (初始隱藏) -->
+                    <div id="feedback-area">
+                        ${feedback ? getFeedbackHTML() : ''}
+                    </div>
+                </div>
+            `;
+            
+            app.innerHTML = contentHTML;
+            lucide.createIcons();
+        }
+
+        // 獲取題目選項 HTML
+        function getQuestionContentHTML(q) {
+            if (q.type === 'choice') {
+                return `
+                    <div class="grid grid-cols-1 gap-3">
+                        ${q.options.map((opt, idx) => {
+                            let btnClass = "p-4 text-left border-2 rounded-xl text-lg transition-all duration-200 hover:bg-teal-50 hover:border-teal-300 w-full";
+                            let disabled = feedback ? 'disabled' : '';
+                            
+                            // 回饋顯示時的樣式
+                            if (feedback) {
+                                if (idx === q.answer) {
+                                    btnClass = "p-4 text-left border-2 rounded-xl text-lg bg-green-100 border-green-500 text-green-800 w-full";
+                                } else if (idx !== q.answer && !feedback.isCorrect) {
+                                    // 答錯且不是此選項，或就是按了這個錯誤選項
+                                    btnClass = "p-4 text-left border-2 rounded-xl text-lg opacity-50 cursor-not-allowed w-full";
+                                } else {
+                                     btnClass = "p-4 text-left border-2 rounded-xl text-lg opacity-50 cursor-not-allowed w-full";
+                                }
+                            }
+
+                            return `<button onclick="handleChoice(${idx})" ${disabled} class="${btnClass}">${opt}</button>`;
+                        }).join('')}
+                    </div>
+                `;
+            } else if (q.type === 'reorder') {
+                // 重組題的渲染
+                return `
+                    <div class="flex flex-col gap-6">
+                        <!-- 答案區 -->
+                        <div class="min-h-[80px] p-4 bg-slate-100 border-2 border-dashed border-slate-300 rounded-xl flex flex-wrap gap-2 justify-center items-center transition-colors ${feedback ? (feedback.isCorrect ? 'border-green-400 bg-green-50' : 'border-red-400 bg-red-50') : ''}">
+                            ${userOrder.length === 0 ? '<span class="text-slate-400 select-none">點擊下方詞彙加入這裡</span>' : ''}
+                            ${userOrder.map((word, idx) => `
+                                <button onclick="handleReorderClick('${word}', 'answer')" ${feedback ? 'disabled' : ''} class="bg-teal-500 text-white px-4 py-2 rounded-lg font-medium shadow-sm hover:bg-teal-600 transition-colors animate-pop-in">
+                                    ${word}
+                                </button>
+                            `).join('')}
+                        </div>
+
+                        <!-- 選項區 -->
+                        <div class="flex flex-wrap gap-3 justify-center">
+                            ${shuffledOptions.map((word, idx) => `
+                                <button onclick="handleReorderClick('${word}', 'bank')" ${feedback ? 'disabled' : ''} class="bg-white border-2 border-teal-200 text-teal-700 px-4 py-2 rounded-lg font-medium hover:bg-teal-50 hover:border-teal-400 transition-all shadow-sm">
+                                    ${word}
+                                </button>
+                            `).join('')}
+                        </div>
+
+                        ${!feedback ? `
+                            <button onclick="checkReorderAnswer()" ${userOrder.length === 0 ? 'disabled' : ''} class="mt-2 bg-slate-800 text-white py-3 rounded-xl font-bold hover:bg-slate-900 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                                提交答案
+                            </button>
+                        ` : ''}
+                    </div>
+                `;
+            }
+        }
+
+        // 獲取回饋 HTML
+        function getFeedbackHTML() {
+            const isCorrect = feedback.isCorrect;
+            const bgClass = isCorrect ? 'bg-green-50 border-green-200 text-green-800' : 'bg-red-50 border-red-200 text-red-800';
+            const btnClass = isCorrect ? 'bg-green-600 hover:bg-green-700' : 'bg-red-500 hover:bg-red-600';
+            const iconName = isCorrect ? 'check-circle' : 'x-circle';
+            const title = isCorrect ? '答對了！' : '答錯囉！';
+
+            return `
+                <div class="mt-6 p-4 rounded-xl border-2 ${bgClass} animate-slide-up">
+                    <div class="flex items-center gap-3 mb-2">
+                        <i data-lucide="${iconName}" class="w-6 h-6"></i>
+                        <span class="font-bold text-lg">${title}</span>
+                    </div>
+                    <p class="mb-1">${feedback.message}</p>
+                    ${!isCorrect ? `<p class="font-bold">${feedback.correctAnswer}</p>` : ''}
+                    
+                    <button onclick="nextQuestion()" class="mt-4 w-full flex items-center justify-center gap-2 py-3 rounded-lg font-bold text-white transition-colors ${btnClass}">
+                        ${currentQIndex === questions.length - 1 ? '看成績' : '下一題'} <i data-lucide="arrow-right" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            `;
+        }
+
+        // 3. 結算畫面
+        function renderResultScreen() {
+            let message = "";
+            let icon = "star";
+            
+            if (score === 10) { message = "太完美了！你是語法大師！"; icon = "trophy"; }
+            else if (score >= 7) { message = "很棒喔！大部分都學會了。"; icon = "check-circle"; }
+            else { message = "再練習一下，你會更進步！"; icon = "refresh-cw"; }
+
+            app.innerHTML = `
+                <div class="flex flex-col items-center justify-center h-full text-center p-8 animate-fade-in flex-1">
+                    <div class="relative mb-8">
+                        <div class="w-40 h-40 bg-yellow-100 rounded-full flex items-center justify-center">
+                            <span class="text-6xl font-bold text-yellow-600">${score * 10}</span>
+                        </div>
+                        <div class="absolute -bottom-2 -right-2 bg-teal-500 text-white rounded-full p-2">
+                            <i data-lucide="${icon}" class="w-8 h-8"></i>
+                        </div>
+                    </div>
+                    
+                    <h2 class="text-2xl font-bold text-slate-700 mb-2">${message}</h2>
+                    <p class="text-slate-500 mb-8">總分：${score} / ${questions.length}</p>
+                    
+                    <button onclick="startGame()" class="flex items-center gap-2 bg-teal-500 hover:bg-teal-600 text-white text-lg font-bold py-3 px-8 rounded-full shadow-md transition-colors">
+                        <i data-lucide="refresh-cw" class="w-5 h-5"></i> 再玩一次
+                    </button>
+                </div>
+            `;
+            lucide.createIcons();
+        }
+
+        // --- 邏輯控制 ---
+
+        function startGame() {
+            score = 0;
+            currentQIndex = 0;
+            feedback = null;
+            currentState = 'playing';
+            loadReorderData();
+            renderGameScreen();
+        }
+
+        function loadReorderData() {
+            const q = questions[currentQIndex];
+            if (q.type === 'reorder') {
+                userOrder = [];
+                // 淺拷貝並打亂
+                shuffledOptions = [...q.parts];
+                for (let i = shuffledOptions.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [shuffledOptions[i], shuffledOptions[j]] = [shuffledOptions[j], shuffledOptions[i]];
+                }
+            }
+        }
+
+        // 選擇題回答
+        window.handleChoice = function(choiceIdx) {
+            if (feedback) return;
+
+            const q = questions[currentQIndex];
+            const isCorrect = choiceIdx === q.answer;
+
+            if (isCorrect) score++;
+
+            feedback = {
+                isCorrect,
+                message: q.explanation,
+                correctAnswer: isCorrect ? '' : `正確答案：${q.options[q.answer]}`
+            };
+
+            // 重新渲染以顯示結果和禁用按鈕
+            renderGameScreen();
+        }
+
+        // 重組題點擊
+        window.handleReorderClick = function(word, source) {
+            if (feedback) return;
+
+            if (source === 'bank') {
+                // 從 Bank 移到 Answer
+                const idx = shuffledOptions.indexOf(word);
+                if (idx > -1) {
+                    shuffledOptions.splice(idx, 1);
+                    userOrder.push(word);
+                }
+            } else {
+                // 從 Answer 移回 Bank
+                const idx = userOrder.indexOf(word);
+                if (idx > -1) {
+                    userOrder.splice(idx, 1);
+                    shuffledOptions.push(word);
+                }
+            }
+            renderGameScreen();
+        }
+
+        // 重組題提交
+        window.checkReorderAnswer = function() {
+            const q = questions[currentQIndex];
+            const userSentence = userOrder.join('');
+            
+            // 建立所有正確答案的字串陣列
+            const validSentences = [q.correctOrder.join('')];
+            if (q.additionalCorrectOrders) {
+                q.additionalCorrectOrders.forEach(order => validSentences.push(order.join('')));
+            }
+            
+            const isCorrect = validSentences.includes(userSentence);
+
+            if (isCorrect) score++;
+
+            feedback = {
+                isCorrect,
+                message: q.explanation,
+                correctAnswer: isCorrect ? '' : `正確答案：${q.correctOrder.join('')}`
+            };
+
+            renderGameScreen();
+        }
+
+        // 下一題
+        window.nextQuestion = function() {
+            feedback = null;
+            if (currentQIndex < questions.length - 1) {
+                currentQIndex++;
+                loadReorderData(); // 載入下一題如果是重組題
+                renderGameScreen();
+            } else {
+                currentState = 'result';
+                renderResultScreen();
+            }
+        }
+
+        // 啟動
+        init();
+
+    </script>
+</body>
+</html>
